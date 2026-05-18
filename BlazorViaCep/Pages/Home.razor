@@ -1,0 +1,57 @@
+﻿@page "/"
+@using BlazorViaCep.Models
+
+<PageTitle>Consulta CEP</PageTitle>
+
+<h1>Consulta CEP</h1>
+
+<div class="form-group mb-3">
+    <label for="cepInput" class="form-label">Digite o CEP:</label>
+    <input type="text" id="cepInput" class="form-control" @bind="cep" placeholder="Ex: 01001-000" />
+</div>
+
+<button class="btn btn-primary" @onclick="ConsultarCep">Consultar</button>
+
+@if (endereco != null)
+{
+    <div class="card mt-3">
+        <div class="card-body">
+            <h5 class="card-title">Endereço encontrado:</h5>
+            <p class="card-text"><strong>Logradouro:</strong> @endereco.Logradouro</p>
+            <p class="card-text"><strong>Bairro:</strong> @endereco.Bairro</p>
+            <p class="card-text"><strong>Cidade:</strong> @endereco.Localidade</p>
+            <p class="card-text"><strong>Estado:</strong> @endereco.Uf</p>
+        </div>
+    </div>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger mt-3" role="alert">
+        @errorMessage
+    </div>
+}
+
+@code {
+    private string cep;
+    private Endereco endereco;
+    private string errorMessage;
+
+    private async Task ConsultarCep()
+    {
+        try
+        {
+            var httpClient = new HttpClient();
+            var response = await httpClient.GetAsync($"https://viacep.com.br/ws/{cep}/json/");
+            response.EnsureSuccessStatusCode();
+
+            var jsonResponse = await response.Content.ReadAsStringAsync();
+            endereco = System.Text.Json.JsonSerializer.Deserialize<Endereco>(jsonResponse);
+            errorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            endereco = null;
+            errorMessage = $"Erro ao consultar o CEP: {ex.Message}";
+        }
+    }
+}
